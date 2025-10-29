@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neon Drift - Ultimate Racing</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            background: #0a0a0a;
+            color: white;
+            font-family: 'Arial', sans-serif;
+            overflow: hidden;
+            height: 100vh;
+        }
+        
+        .game-container {
+            position: relative;
+            width: 100%;
+            height: 100vh;
+            background: linear-gradient(45deg, #0a0a0a, #1a1a2e);
+            overflow: hidden;
+        }
+        
+        /* Start Screen */
+        .start-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        
+        .game-title {
+            font-size: 4rem;
+            font-weight: bold;
+            margin-bottom: 2rem;
+            text-shadow: 0 0 20px #00ffff, 0 0 40px #00ffff;
+            animation: glow 2s ease-in-out infinite alternate;
+        }
+        
+        @keyframes glow {
+            from { text-shadow: 0 0 20px #00ffff, 0 0 40px #00ffff; }
+            to { text-shadow: 0 0 30px #ff00ff, 0 0 60px #ff00ff; }
+        }
+        
+        .start-btn {
+            padding: 15px 40px;
+            font-size: 1.5rem;
+            background: linear-gradient(45deg, #ff00ff, #00ffff);
+            border: none;
+            border-radius: 50px;
+            color: white;
+            cursor: pointer;
+            transition: transform 0.3s;
+        }
+        
+        .start-btn:hover {
+            transform: scale(1.1);
+        }
+        
+        /* Game Screen */
+        .game-screen {
+            display: none;
+            position: relative;
+            width: 100%;
+            height: 100%;
+        }
+        
+        /* Road */
+        .road {
+            position: absolute;
+            width: 400px;
+            height: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #333;
+            overflow: hidden;
+        }
+        
+        .road-lines {
+            position: absolute;
+            width: 20px;
+            height: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: repeating-linear-gradient(
+                to bottom,
+                transparent,
+                transparent 50px,
+                yellow 50px,
+                yellow 100px
+            );
+            animation: roadMove 2s linear infinite;
+        }
+        
+        @keyframes roadMove {
+            0% { transform: translateX(-50%) translateY(0); }
+            100% { transform: translateX(-50%) translateY(100px); }
+        }
+        
+        /* Player Car */
+        .player-car {
+            position: absolute;
+            width: 60px;
+            height: 100px;
+            background: linear-gradient(45deg, #ff00ff, #00ffff);
+            bottom: 50px;
+            left: 50%;
+            transform: translateX(-50%);
+            border-radius: 10px;
+            z-index: 10;
+        }
+        
+        .car-top {
+            position: absolute;
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(45deg, #ff00ff, #00ffff);
+            top: -20px;
+            left: 10px;
+            border-radius: 10px 10px 0 0;
+        }
+        
+        .car-window {
+            position: absolute;
+            width: 30px;
+            height: 20px;
+            background: #87ceeb;
+            top: 5px;
+            left: 15px;
+            border-radius: 5px;
+        }
+        
+        .car-wheel {
+            position: absolute;
+            width: 15px;
+            height: 25px;
+            background: #222;
+            border-radius: 5px;
+        }
+        
+        .wheel-front { bottom: -5px; left: 5px; }
+        .wheel-back { bottom: -5px; right: 5px; }
+        
+        /* Enemy Cars */
+        .enemy-car {
+            position: absolute;
+            width: 60px;
+            height: 100px;
+            background: linear-gradient(45deg, #ff4444, #ffaa00);
+            border-radius: 10px;
+            z-index: 5;
+        }
+        
+        /* Game UI */
+        .game-ui {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            z-index: 20;
+        }
+        
+        .score {
+            font-size: 2rem;
+            margin-bottom: 10px;
+            text-shadow: 0 0 10px #00ffff;
+        }
+        
+        .speed {
+            font-size: 1.5rem;
+            text-shadow: 0 0 10px #ff00ff;
+        }
+        
+        .controls {
+            position: absolute;
+            bottom: 20px;
+            width: 100%;
+            display: flex;
+            justify-content: space-around;
+            z-index: 20;
+        }
+        
+        .control-btn {
+            width: 80px;
+            height: 80px;
+            background: rgba(255, 255, 255, 0.2);
+            border: 2px solid #00ffff;
+            border-radius: 50%;
+            color: white;
+            font-size: 2rem;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            user-select: none;
+        }
+        
+        /* Game Over Screen */
+        .game-over {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        
+        .game-over h1 {
+            font-size: 3rem;
+            color: #ff4444;
+            margin-bottom: 2rem;
+            text-shadow: 0 0 20px #ff0000;
+        }
+        
+        .final-score {
+            font-size: 2rem;
+            margin-bottom: 2rem;
+            color: #00ffff;
+        }
+        
+        .restart-btn {
+            padding: 15px 40px;
+            font-size: 1.5rem;
+            background: linear-gradient(45deg, #00ff00, #00ffff);
+            border: none;
+            border-radius: 50px;
+            color: white;
+            cursor: pointer;
+        }
+        
+        /* Background Elements */
+        .bg-element {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 50%;
+            animation: float 6s ease-in-out infinite;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-20px); }
+        }
+        
+        /* Power Ups */
+        .power-up {
+            position: absolute;
+            width: 30px;
+            height: 30px;
+            background: radial-gradient(circle, #ffff00, #ffaa00);
+            border-radius: 50%;
+            z-index: 8;
+            animation: spin 2s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <!-- Start Screen -->
+        <div class="start-screen" id="startScreen">
+            <h1 class="game-title">NEON DRIFT</h1>
+            <p style="margin-bottom: 2rem; font-size: 1.2rem;">Use Arrow Keys or Touch Controls to Race!</p>
+            <button class="start-btn" onclick="startGame()">START RACE</button>
+        </div>
+        
+        <!-- Game Screen -->
+        <div class="game-screen" id="gameScreen">
+            <!-- Road -->
+            <div class="road">
+                <div class="road-lines"></div>
+            </div>
+            
+            <!-- Player Car -->
+            <div class="player-car" id="playerCar">
+                <div class="car-top">
+                    <div class="car-window"></div>
+                </div>
+                <div class="car-wheel wheel-front"></div>
+                <div class="car-wheel wheel-back"></div>
+            </div>
+            
+            <!-- Game UI -->
+            <div class="game-ui">
+                <div class="score">SCORE: <span id="score">0</span></div>
+                <div class="speed">SPEED: <span id="speed">0</span> km/h</div>
+            </div>
+            
+            <!-- Mobile Controls -->
+            <div class="controls">
+                <div class="control-btn" onclick="moveLeft()">←</div>
+                <div class="control-btn" onclick="moveRight()">→</div>
+                <div class="control-btn" onclick="boost()">⚡</div>
+            </div>
+        </div>
+        
+        <!-- Game Over Screen -->
+        <div class="game-over" id="gameOver">
+            <h1>GAME OVER</h1>
+            <div class="final-score">FINAL SCORE: <span id="finalScore">0</span></div>
+            <button class="restart-btn" onclick="restartGame()">PLAY AGAIN</button>
+        </div>
+    </div>
+
+    <script>
+        // Game variables
+        let gameActive = false;
+        let score = 0;
+        let speed = 0;
+        let playerX = 200;
+        let enemies = [];
+        let powerUps = [];
+        let gameSpeed = 2;
+        let isBoosting = false;
+        let boostTime = 0;
+        
+        // DOM elements
+        const startScreen = document.getElementById('startScreen');
+        const gameScreen = document.getElementById('gameScreen');
+        const gameOverScreen = document.getElementById('gameOver');
+        const playerCar = document.getElementById('playerCar');
+        const scoreElement = document.getElementById('score');
+        const speedElement = document.getElementById('speed');
+        const finalScoreElement = document.getElementById('finalScore');
+        
+        // Start game function
+        function startGame() {
+            startScreen.style.display = 'none';
+            gameScreen.style.display = 'block';
+            gameActive = true;
+            score = 0;
+            speed = 0;
+            playerX = 200;
+            enemies = [];
+            powerUps = [];
+            gameSpeed = 2;
+            
+            updateGame();
+            spawnEnemies();
+            spawnPowerUps();
+            createBackgroundElements();
+        }
+        
+        // Game loop
+        function updateGame() {
+            if (!gameActive) return;
+            
+            // Update score and speed
+            score += Math.floor(speed / 10);
+            speed += 0.1;
+            if (speed > 200) speed = 200;
+            
+            // Update boost
+            if (isBoosting) {
+                boostTime--;
+                if (boostTime <= 0) {
+                    isBoosting = false;
+                    gameSpeed = 2;
+                }
+            }
+            
+            // Update displays
+            scoreElement.textContent = score;
+            speedElement.textContent = Math.floor(speed);
+            
+            // Move enemies
+            moveEnemies();
+            
+            // Move power ups
+            movePowerUps();
+            
+            // Check collisions
+            checkCollisions();
+            
+            requestAnimationFrame(updateGame);
+        }
+        
+        // Spawn enemy cars
+        function spawnEnemies() {
+            if (!gameActive) return;
+            
+            setInterval(() => {
+                if (enemies.length < 5) {
+                    const enemy = document.createElement('div');
+                    enemy.className = 'enemy-car';
+                    enemy.style.left = Math.random() * 340 + 30 + 'px';
+                    enemy.style.top = '-100px';
+                    
+                    // Add enemy details
+                    enemy.enemyData = {
+                        x: parseInt(enemy.style.left),
+                        y: -100,
+                        speed: 3 + Math.random() * gameSpeed
+                    };
+                    
+                    gameScreen.appendChild(enemy);
+                    enemies.push(enemy);
+                }
+            }, 2000);
+        }
+        
+        // Spawn power ups
+        function spawnPowerUps() {
+            if (!gameActive) return;
+            
+            setInterval(() => {
+                if (powerUps.length < 2) {
+                    const powerUp = document.createElement('div');
+                    powerUp.className = 'power-up';
+                    powerUp.style.left = Math.random() * 340 + 30 + 'px';
+                    powerUp.style.top = '-30px';
+                    
+                    powerUp.powerData = {
+                        x: parseInt(powerUp.style.left),
+                        y: -30,
+                        speed: 2
+                    };
+                    
+                    gameScreen.appendChild(powerUp);
+                    powerUps.push(powerUp);
+                }
+            }, 5000);
+        }
+        
+        // Move enemies
+        function moveEnemies() {
+            enemies.forEach((enemy, index) => {
+                enemy.enemyData.y += enemy.enemyData.speed;
+                enemy.style.top = enemy.enemyData.y + 'px';
+                
+                // Remove if off screen
+                if (enemy.enemyData.y > 800) {
+                    enemy.remove();
+                    enemies.splice(index, 1);
+                }
+            });
+        }
+        
+        // Move power ups
+        function movePowerUps() {
+            powerUps.forEach((powerUp, index) => {
+                powerUp.powerData.y += powerUp.powerData.speed;
+                powerUp.style.top = powerUp.powerData.y + 'px';
+                
+                // Remove if off screen
+                if (powerUp.powerData.y > 800) {
+                    powerUp.remove();
+                    powerUps.splice(index, 1);
+                }
+            });
+        }
+        
+        // Check collisions
+        function checkCollisions() {
+            const playerRect = {
+                x: playerX,
+                y: 650,
+                width: 60,
+                height: 100
+            };
+            
+            // Check enemy collisions
+            enemies.forEach((enemy, index) => {
+                const enemyRect = {
+                    x: enemy.enemyData.x,
+                    y: enemy.enemyData.y,
+                    width: 60,
+                    height: 100
+                };
+                
+                if (isColliding(playerRect, enemyRect)) {
+                    gameOver();
+                }
+            });
+            
+            // Check power up collisions
+            powerUps.forEach((powerUp, index) => {
+                const powerRect = {
+                    x: powerUp.powerData.x,
+                    y: powerUp.powerData.y,
+                    width: 30,
+                    height: 30
+                };
+                
+                if (isColliding(playerRect, powerRect)) {
+                    activateBoost();
+                    powerUp.remove();
+                    powerUps.splice(index, 1);
+                }
+            });
+        }
+        
+        // Collision detection
+        function isColliding(rect1, rect2) {
+            return rect1.x < rect2.x + rect2.width &&
+                   rect1.x + rect1.width > rect2.x &&
+                   rect1.y < rect2.y + rect2.height &&
+                   rect1.y + rect1.height > rect2.y;
+        }
+        
+        // Activate boost
+        function activateBoost() {
+            isBoosting = true;
+            boostTime = 180; // 3 seconds at 60fps
+            gameSpeed = 4;
+            score += 50;
+        }
+        
+        // Boost function for mobile
+        function boost() {
+            if (!isBoosting) {
+                activateBoost();
+            }
+        }
+        
+        // Game over
+        function gameOver() {
+            gameActive = false;
+            gameScreen.style.display = 'none';
+            gameOverScreen.style.display = 'flex';
+            finalScoreElement.textContent = score;
+        }
+        
+        // Restart game
+        function restartGame() {
+            gameOverScreen.style.display = 'none';
+            startGame();
+        }
+        
+        // Movement functions
+        function moveLeft() {
+            if (gameActive && playerX > 30) {
+                playerX -= 20;
+                playerCar.style.left = playerX + 'px';
+            }
+        }
+        
+        function moveRight() {
+            if (gameActive && playerX < 370) {
+                playerX += 20;
+                playerCar.style.left = playerX + 'px';
+            }
+        }
+        
+        // Keyboard controls
+        document.addEventListener('keydown', (e) => {
+            if (!gameActive) return;
+            
+            switch(e.key) {
+                case 'ArrowLeft':
+                    moveLeft();
+                    break;
+                case 'ArrowRight':
+                    moveRight();
+                    break;
+                case ' ':
+                    boost();
+                    break;
+            }
+        });
+        
+        // Create background elements
+        function createBackgroundElements() {
+            for (let i = 0; i < 20; i++) {
+                const element = document.createElement('div');
+                element.className = 'bg-element';
+                element.style.width = Math.random() * 100 + 50 + 'px';
+                element.style.height = element.style.width;
+                element.style.left = Math.random() * 100 + 'vw';
+                element.style.top = Math.random() * 100 + 'vh';
+                element.style.animationDelay = Math.random() * 5 + 's';
+                element.style.background = `rgba(${Math.random() * 255}, ${Math.random() * 255}, ${Math.random() * 255}, 0.1)`;
+                
+                document.querySelector('.game-container').appendChild(element);
+            }
+        }
+        
+        // Touch controls for mobile
+        let touchStartX = 0;
+        
+        document.addEventListener('touchstart', (e) => {
+            touchStartX = e.touches[0].clientX;
+        });
+        
+        document.addEventListener('touchmove', (e) => {
+            if (!gameActive) return;
+            
+            const touchX = e.touches[0].clientX;
+            const diff = touchX - touchStartX;
+            
+            if (Math.abs(diff) > 10) {
+                if (diff > 0 && playerX < 370) {
+                    playerX += 5;
+                } else if (diff < 0 && playerX > 30) {
+                    playerX -= 5;
+                }
+                playerCar.style.left = playerX + 'px';
+                touchStartX = touchX;
+            }
+        });
+    </script>
+</body>
+</html>
